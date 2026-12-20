@@ -1,0 +1,30 @@
+{
+  "entities": {
+    "ProductReview": {
+      "title": "ProductReview",
+      "description": "Community authenticity rating and comment for a scanned or searched product.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "authorName": { "type": "string", "description": "Public display name without PII." },
+        "productKey": { "type": "string", "description": "Normalized barcode or product lookup key." },
+        "productName": { "type": "string", "description": "Arabic or original product name." },
+        "brand": { "type": "string", "description": "Brand name (optional)." },
+        "barcode": { "type": "string", "description": "Barcode digits (optional)." },
+        "rating": { "type": "integer", "description": "Star rating from 1 to 5." },
+        "verdict": { "type": "string", "enum": ["authentic", "mixed", "suspicious"], "description": "Authenticity verdict based on user experience." },
+        "comment": { "type": "string", "description": "User review describing authenticity experience." },
+        "visibility": { "type": "string", "enum": ["public", "private"], "description": "Controls shared community visibility." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "authorName", "productKey", "productName", "rating", "verdict", "comment", "visibility", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ProductReview" },
+      "description": "Authenticated user reviews and star ratings on product origin and authenticity."
+    }
+  }
+}

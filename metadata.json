@@ -1,0 +1,6 @@
+{
+  "name": "أصل المنتج",
+  "description": "تطبيق ذكي لفحص أصل المنتج وبلد المنشأ والباركود والشركة الأم عبر الكاميرا أو الصور أو الاسم.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

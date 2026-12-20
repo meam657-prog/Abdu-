@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidReview(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+             data.productKey is string && data.productKey.size() >= 1 && data.productKey.size() <= 120 &&
+             data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 160 &&
+             (!('brand' in data) || (data.brand is string && data.brand.size() <= 100)) &&
+             (!('barcode' in data) || (data.barcode is string && data.barcode.size() <= 32)) &&
+             data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+             data.verdict in ['authentic', 'mixed', 'suspicious'] &&
+             data.comment is string && data.comment.size() >= 3 && data.comment.size() <= 600 &&
+             data.visibility in ['public', 'private'];
+    }
+
+    match /reviews/{reviewId} {
+      // Signed-in users can read public community reviews or their own reviews
+      allow get: if isSignedIn() && isValidId(reviewId) &&
+                    (existing().visibility == 'public' || existing().userId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (existing().visibility == 'public' || existing().userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(reviewId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'authorName', 'productKey', 'productName',
+                         'rating', 'verdict', 'comment', 'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'authorName', 'productKey', 'productName',
+                         'brand', 'barcode', 'rating', 'verdict', 'comment',
+                         'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidReview(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(reviewId) &&
+                       isValidReview(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().productKey == existing().productKey &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'verdict', 'comment', 'visibility', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(reviewId) &&
+                       existing().userId == request.auth.uid;
+    }
+  }
+}
